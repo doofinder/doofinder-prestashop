@@ -48,8 +48,9 @@
         if (!session || !userId) return;
 
         var config = window.Doofinder && window.Doofinder.getConfig ? window.Doofinder.getConfig() : {};
-        var value = JSON.stringify({ session_id: session.id, user_id: userId, hashid: config.hashid });
-        document.cookie = "doofinder_session=" + encodeURIComponent(value) +
+        // Plain dot-separated value: JSON characters in a cookie trigger the SQLi rules of WAFs.
+        var value = [session.id, userId, config.hashid || ""].join(".");
+        document.cookie = "doofinder_session=" + value +
           "; path=/; max-age=86400; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
       }
 
