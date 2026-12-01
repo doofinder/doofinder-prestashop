@@ -102,15 +102,17 @@ class SalesFromPlatform
         if (!self::isSupported()
             || !(\Context::getContext()->controller instanceof \FrontController)
             || empty($_COOKIE[self::COOKIE])
+            || !is_string($_COOKIE[self::COOKIE])
             || !\Validate::isLoadedObject($cart)) {
             return;
         }
 
-        $cookie = json_decode($_COOKIE[self::COOKIE], true);
+        // The cookie is "session_id.user_id.hashid", the hashid possibly empty.
+        $values = explode('.', $_COOKIE[self::COOKIE], 3);
         $session = [];
-        foreach (['session_id', 'user_id', 'hashid'] as $key) {
-            if (isset($cookie[$key]) && is_string($cookie[$key]) && preg_match('/^[A-Za-z0-9-]{1,64}$/', $cookie[$key])) {
-                $session[$key] = $cookie[$key];
+        foreach (['session_id', 'user_id', 'hashid'] as $index => $key) {
+            if (isset($values[$index]) && preg_match('/^[A-Za-z0-9-]{1,64}$/', $values[$index])) {
+                $session[$key] = $values[$index];
             }
         }
 
