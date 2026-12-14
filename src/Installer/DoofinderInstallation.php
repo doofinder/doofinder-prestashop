@@ -227,6 +227,7 @@ class DoofinderInstallation
                 \Configuration::updateValue('DF_INSTALLATION_ID', $installationID, false, $shopGroupId, $shopId);
                 \Configuration::updateValue('DF_SHOW_LAYER', true, false, $shopGroupId, $shopId);
                 SearchEngine::setSearchEnginesByConfig();
+                SalesFromPlatform::activate($installationID);
             } else {
                 DoofinderConfig::debug('Invalid installation ID');
                 exit('ko');

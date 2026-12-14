@@ -154,6 +154,19 @@ class UrlManager
     }
 
     /**
+     * Get the endpoint URL that turns on the sales from the module of a Doofinder store
+     *
+     * @param string $region
+     * @param string $installationId
+     *
+     * @return string
+     */
+    public static function getSalesActivationUrl($region, $installationId)
+    {
+        return self::getRegionalUrl(DoofinderConstants::DOOPLUGINS_REGION_URL, $region, '/prestashop/' . $installationId . '/sales/activate');
+    }
+
+    /**
      * Gets an URL with its region filled in. You can also append a path (optional).
      * If the region is provided as '' it will return a regionless URL.
      *
