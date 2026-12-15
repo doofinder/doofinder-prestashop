@@ -49,6 +49,11 @@ class SalesFromPlatform
     public const TIMEOUT_IN_SECONDS = 3;
 
     /**
+     * Seconds the store creation or the module upgrade waits for Doofinder to turn the sales on.
+     */
+    public const ACTIVATION_TIMEOUT_IN_SECONDS = 10;
+
+    /**
      * Whether the storefront exposes the cart the Doofinder script reads the carts from
      * (`prestashop.cart`, from PrestaShop 1.7.3 on), so the sales can be taken from the module.
      *
@@ -57,6 +62,54 @@ class SalesFromPlatform
     public static function isSupported()
     {
         return DfTools::versionGte('1.7.3.0');
+    }
+
+    /**
+     * Asks Doofinder to take the sales of a Doofinder store from the module from now on, which the
+     * module does when it creates the store of a shop and once when it is updated to 8.8.0. Not
+     * before isSupported(), which never sends the sales. Doofinder leaves out the stores that
+     * require cookie consent, whose shoppers without consent have no Doofinder session.
+     *
+     * @param string $installationId
+     *
+     * @return void
+     */
+    public static function activate($installationId)
+    {
+        $apiKey = DfTools::getFormattedApiKey();
+        if (!self::isSupported() || empty($installationId) || empty($apiKey)) {
+            return;
+        }
+
+        $response = EasyREST::createClient(UrlManager::getSalesActivationUrl(\Configuration::get('DF_REGION'), $installationId))
+            ->setParameters('{}')
+            ->setMethod('POST')
+            ->setContentType('application/json')
+            ->setHttpHeaders(['Authorization: Token ' . $apiKey])
+            ->setTimeout(self::ACTIVATION_TIMEOUT_IN_SECONDS)
+            ->execute()
+            ->close();
+
+        if (200 !== $response->getResponseCode()) {
+            DoofinderConfig::debug('Error turning on the sales of installation ' . $installationId . ': ' . $response->getResponseCode() . ' ' . $response->response);
+        }
+    }
+
+    /**
+     * Asks Doofinder to take the sales of every Doofinder store of the shops from the module.
+     *
+     * @return void
+     */
+    public static function activateAll()
+    {
+        $installationIds = [];
+        foreach (\Shop::getShops() as $shop) {
+            $installationIds[] = \Configuration::get('DF_INSTALLATION_ID', null, $shop['id_shop_group'], $shop['id_shop']);
+        }
+
+        foreach (array_unique(array_filter($installationIds)) as $installationId) {
+            self::activate($installationId);
+        }
     }
 
     /**
