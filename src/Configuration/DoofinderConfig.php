@@ -28,6 +28,7 @@ class DoofinderConfig
      *
      * The log file is stored in the module's directory under the PrestaShop installation.
      * Only logs messages if the `DF_DEBUG` configuration is enabled for the current shop.
+     * The API key is masked, as the log file can be read from the web.
      *
      * @param mixed $message The message to log. Can be a string or any variable (arrays/objects will be converted to string).
      * @param string $logFile Optional. The log file name (default: 'doofinder.log').
@@ -47,8 +48,26 @@ class DoofinderConfig
         $debug = \Configuration::get('DF_DEBUG', null, $idShopGroup, $idShop);
         if (!empty($debug)) {
             $message = is_string($message) ? $message : print_r($message, true);
-            error_log("$message\n", 3, _PS_MODULE_DIR_ . DIRECTORY_SEPARATOR . 'doofinder' . DIRECTORY_SEPARATOR . $logFile);
+            error_log(self::maskApiKey($message) . "\n", 3, _PS_MODULE_DIR_ . DIRECTORY_SEPARATOR . 'doofinder' . DIRECTORY_SEPARATOR . $logFile);
         }
+    }
+
+    /**
+     * Replaces the API key in a message with asterisks.
+     *
+     * The feed URLs carry the API key of their shop in the `dfsec_hash` parameter,
+     * which may not be the API key of the current shop.
+     *
+     * @param string $message The message to mask
+     *
+     * @return string
+     */
+    private static function maskApiKey($message)
+    {
+        $message = preg_replace('/(dfsec_hash=)[^&\s"\']+/', '$1***', $message);
+        $apiKey = DfTools::getFormattedApiKey();
+
+        return empty($apiKey) ? $message : str_replace($apiKey, '***', $message);
     }
 
     /**
